@@ -19,19 +19,12 @@ import (
 	"os"
 	"testing"
 
+	"github.com/hexya-erp/hexya/src/tools/config"
 	"github.com/hexya-erp/hexya/src/tools/logging"
 	"github.com/jmoiron/sqlx"
 	_ "github.com/lib/pq"
 	"github.com/spf13/viper"
 )
-
-var dbArgs = struct {
-	Driver   string
-	User     string
-	Password string
-	DB       string
-	Debug    string
-}{}
 
 var TestAdapter dbAdapter
 
@@ -44,57 +37,45 @@ func TestMain(m *testing.M) {
 
 func initializeTests() {
 	fmt.Printf("Initializing database for models\n")
-	dbArgs.Driver = os.Getenv("HEXYA_DB_DRIVER")
-	if dbArgs.Driver == "" {
-		dbArgs.Driver = "postgres"
-	}
-	dbArgs.User = os.Getenv("HEXYA_DB_USER")
-	if dbArgs.User == "" {
-		dbArgs.User = "hexya"
-	}
-	dbArgs.Password = os.Getenv("HEXYA_DB_PASSWORD")
-	if dbArgs.Password == "" {
-		dbArgs.Password = "hexya"
-	}
-	prefix := os.Getenv("HEXYA_DB_PREFIX")
-	if prefix == "" {
-		prefix = "hexya"
-	}
+	params := config.GetConnectionParams()
+	prefix := config.GetTestDBPrefix()
 
-	dbArgs.DB = fmt.Sprintf("%s_models_tests", prefix)
-	dbArgs.Debug = os.Getenv("HEXYA_DEBUG")
+	dbName := fmt.Sprintf("%s_models_tests", prefix)
 
 	viper.Set("LogLevel", "panic")
-	if dbArgs.Debug != "" {
+	if config.IsDebug() {
 		viper.Set("Debug", true)
 		viper.Set("LogLevel", "debug")
 		viper.Set("LogStdout", true)
 	}
 	logging.Initialize()
 
-	admDB := sqlx.MustConnect(dbArgs.Driver, fmt.Sprintf("dbname=postgres sslmode=disable user=%s password=%s", dbArgs.User, dbArgs.Password))
-	admDB.MustExec(fmt.Sprintf("DROP DATABASE IF EXISTS %s", dbArgs.DB))
-	admDB.MustExec(fmt.Sprintf("CREATE DATABASE %s", dbArgs.DB))
+	// Connect to the 'postgres' admin database to create/drop the test database
+	adminParams := params
+	adminParams.DBName = "postgres"
+	admDB := sqlx.MustConnect(adminParams.Driver, adminParams.ConnectionString())
+	admDB.MustExec(fmt.Sprintf("DROP DATABASE IF EXISTS %s", dbName))
+	admDB.MustExec(fmt.Sprintf("CREATE DATABASE %s", dbName))
 	admDB.Close()
 
-	DBConnect(ConnectionParams{
-		Driver:   dbArgs.Driver,
-		DBName:   dbArgs.DB,
-		User:     dbArgs.User,
-		Password: dbArgs.Password,
-		SSLMode:  "disable",
-	})
+	params.DBName = dbName
+	fmt.Printf("Connecting to DB with params: %+v\n", params)
+	DBConnect(params)
 	TestAdapter = adapters[db.DriverName()]
 }
 
 func tearDownTests() {
 	DBClose()
-	keepDB := os.Getenv("HEXYA_KEEP_TEST_DB")
-	if keepDB != "" {
+	if config.KeepTestDB() {
 		return
 	}
 	fmt.Printf("Tearing down database for models\n")
-	admDB := sqlx.MustConnect(dbArgs.Driver, fmt.Sprintf("dbname=postgres sslmode=disable user=%s password=%s", dbArgs.User, dbArgs.Password))
-	admDB.MustExec(fmt.Sprintf("DROP DATABASE %s", dbArgs.DB))
+	params := config.GetConnectionParams()
+	adminParams := params
+	adminParams.DBName = "postgres"
+	admDB := sqlx.MustConnect(adminParams.Driver, adminParams.ConnectionString())
+	prefix := config.GetTestDBPrefix()
+	dbName := fmt.Sprintf("%s_models_tests", prefix)
+	admDB.MustExec(fmt.Sprintf("DROP DATABASE %s", dbName))
 	admDB.Close()
 }

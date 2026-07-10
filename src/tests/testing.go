@@ -16,13 +16,12 @@ import (
 	"github.com/hexya-erp/hexya/src/reports"
 	"github.com/hexya-erp/hexya/src/server"
 	"github.com/hexya-erp/hexya/src/templates"
+	"github.com/hexya-erp/hexya/src/tools/config"
 	"github.com/hexya-erp/hexya/src/tools/logging"
 	"github.com/hexya-erp/hexya/src/views"
 	"github.com/jmoiron/sqlx"
 	"github.com/spf13/viper"
 )
-
-var driver, user, password, prefix, debug string
 
 // RunTests initializes the database, run the tests given by m and
 // tears the database down.
@@ -59,40 +58,27 @@ func RunTests(m *testing.M, moduleName string, preHookFnct func()) {
 // You probably want to use RunTests instead.
 func InitializeTests(moduleName string) {
 	fmt.Printf("Initializing tests for module %s\n", moduleName)
-	driver = os.Getenv("HEXYA_DB_DRIVER")
-	if driver == "" {
-		driver = "postgres"
-	}
-	user = os.Getenv("HEXYA_DB_USER")
-	if user == "" {
-		user = "hexya"
-	}
-	password = os.Getenv("HEXYA_DB_PASSWORD")
-	if password == "" {
-		password = "hexya"
-	}
-	prefix = os.Getenv("HEXYA_DB_PREFIX")
-	if prefix == "" {
-		prefix = "hexya"
-	}
+	params := config.GetConnectionParams()
+	prefix := config.GetTestDBPrefix()
 	dbName := fmt.Sprintf("%s_%s_tests", prefix, moduleName)
-	debug = os.Getenv("HEXYA_DEBUG")
-	logTests := os.Getenv("HEXYA_LOG")
 
 	viper.Set("LogLevel", "panic")
-	if logTests != "" {
+	if config.IsTestLogEnabled() {
 		viper.Set("LogLevel", "info")
 		viper.Set("LogStdout", true)
 	}
-	if debug != "" {
+	if config.IsDebug() {
 		viper.Set("Debug", true)
 		viper.Set("LogLevel", "debug")
 		viper.Set("LogStdout", true)
 	}
 	logging.Initialize()
 
-	db := sqlx.MustConnect(driver, fmt.Sprintf("dbname=postgres sslmode=disable user=%s password=%s", user, password))
-	keepDB := os.Getenv("HEXYA_KEEP_TEST_DB") != ""
+	// Connect to the 'postgres' admin database to create/drop the test database
+	adminParams := params
+	adminParams.DBName = "postgres"
+	db := sqlx.MustConnect(adminParams.Driver, adminParams.ConnectionString())
+	keepDB := config.KeepTestDB()
 	var dbExists bool
 	err := db.Get(&dbExists, fmt.Sprintf("SELECT TRUE FROM pg_database WHERE datname = '%s'", dbName))
 	if err != nil {
@@ -106,13 +92,8 @@ func InitializeTests(moduleName string) {
 	db.Close()
 
 	server.PreInit()
-	models.DBConnect(models.ConnectionParams{
-		Driver:   driver,
-		DBName:   dbName,
-		User:     user,
-		Password: password,
-		SSLMode:  "disable",
-	})
+	params.DBName = dbName
+	models.DBConnect(params)
 	models.BootStrap()
 	resourceDir, _ := filepath.Abs(filepath.Join(".", "res"))
 	server.ResourceDir = resourceDir
@@ -136,13 +117,16 @@ func InitializeTests(moduleName string) {
 // TearDownTests tears down the tests for the given module
 func TearDownTests(moduleName string) {
 	models.DBClose()
-	keepDB := os.Getenv("HEXYA_KEEP_TEST_DB")
-	if keepDB != "" {
+	if config.KeepTestDB() {
 		return
 	}
 	fmt.Printf("Tearing down database for module %s...", moduleName)
+	params := config.GetConnectionParams()
+	prefix := config.GetTestDBPrefix()
 	dbName := fmt.Sprintf("%s_%s_tests", prefix, moduleName)
-	db := sqlx.MustConnect(driver, fmt.Sprintf("dbname=postgres sslmode=disable user=%s password=%s", user, password))
+	adminParams := params
+	adminParams.DBName = "postgres"
+	db := sqlx.MustConnect(adminParams.Driver, adminParams.ConnectionString())
 	db.MustExec(fmt.Sprintf("DROP DATABASE %s", dbName))
 	db.Close()
 	fmt.Println("Ok")

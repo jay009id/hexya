@@ -30,6 +30,7 @@ import (
 	"github.com/hexya-erp/hexya/src/reports"
 	"github.com/hexya-erp/hexya/src/server"
 	"github.com/hexya-erp/hexya/src/templates"
+	"github.com/hexya-erp/hexya/src/tools/config"
 	"github.com/hexya-erp/hexya/src/tools/logging"
 	"github.com/hexya-erp/hexya/src/views"
 	"github.com/spf13/cobra"
@@ -123,18 +124,7 @@ func setupDebug() {
 
 // connectToDB creates the connection to the database
 func connectToDB() {
-	models.DBConnect(models.ConnectionParams{
-		Driver:   viper.GetString("DB.Driver"),
-		Host:     viper.GetString("DB.Host"),
-		Port:     viper.GetString("DB.Port"),
-		User:     viper.GetString("DB.User"),
-		Password: viper.GetString("DB.Password"),
-		DBName:   viper.GetString("DB.Name"),
-		SSLMode:  viper.GetString("DB.SSLMode"),
-		SSLCert:  viper.GetString("DB.SSLCert"),
-		SSLKey:   viper.GetString("DB.SSLKey"),
-		SSLCA:    viper.GetString("DB.SSLCA"),
-	})
+	models.DBConnect(config.GetConnectionParams())
 }
 
 // SetServerFlags adds the server flags to the given command.
