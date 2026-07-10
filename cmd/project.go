@@ -5,12 +5,25 @@ package cmd
 
 import (
 	"fmt"
+	"io/ioutil"
 	"os"
 	"path/filepath"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
+
+// mainGoTemplate is the minimal main.go template for a new Hexya project.
+const mainGoTemplate = `package main
+
+import (
+	"github.com/hexya-erp/hexya/cmd"
+)
+
+func main() {
+	cmd.StartServer()
+}
+`
 
 var projectCmd = &cobra.Command{
 	Use:   "project",
@@ -25,6 +38,7 @@ var projectInitCmd = &cobra.Command{
 This will create:
 - A go.mod file
 - A hexya.toml file
+- A main.go file (if not already present)
 All parameters passed as command line arguments or env variables will be set in the config file.`,
 	Run: func(cmd *cobra.Command, args []string) {
 		// Create the go.mod file
@@ -46,6 +60,15 @@ All parameters passed as command line arguments or env variables will be set in 
 		if err = writeConfigFile(projectDir); err != nil {
 			fmt.Println(err)
 			os.Exit(1)
+		}
+		// Create main.go file if it does not exist
+		mainGoPath := filepath.Join(projectDir, "main.go")
+		if _, err := os.Stat(mainGoPath); os.IsNotExist(err) {
+			if err = ioutil.WriteFile(mainGoPath, []byte(mainGoTemplate), 0644); err != nil {
+				fmt.Println(err)
+				os.Exit(1)
+			}
+			fmt.Println("Created main.go")
 		}
 	},
 }

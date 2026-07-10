@@ -85,8 +85,7 @@ func runGenerate(projectDir string) {
 	}
 	replacePoolDirInGoMod(poolDir)
 
-	fmt.Println(`Hexya Generate
-	--------------`)
+	fmt.Println("Hexya Generate\n--------------")
 	fmt.Println("Modules paths:")
 	fmt.Println(" -", strings.Join(targetPaths, "\n - "))
 
