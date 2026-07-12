@@ -480,10 +480,12 @@ func (rc *RecordCollection) updateRelationFields(fMap FieldMap) {
 			}
 			curRS := rc.env.Pool(fi.relatedModelName).Search(fi.relatedModel.Field(ID).In(rc.Get(rc.model.FieldName(fi.name)).(RecordSet).Collection()))
 			newRS := rc.env.Pool(fi.relatedModelName).Search(fi.relatedModel.Field(ID).In(value.([]int64)))
-			// Remove ReverseFK for Records that are no longer our children
+			// Remove records that are no longer our children by unlinking them.
+			// We use Unlink instead of setting the FK to NULL because most O2M
+			// relationships have a NOT NULL constraint on the FK.
 			toRemove := curRS.Subtract(newRS)
 			if toRemove.Len() > 0 {
-				toRemove.Set(toRemove.model.FieldName(fi.reverseFK), nil)
+				toRemove.Call("Unlink")
 			}
 			// Add new children records
 			toAdd := newRS.Subtract(curRS)

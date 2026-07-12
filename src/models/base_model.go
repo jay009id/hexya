@@ -317,7 +317,9 @@ func commonMixinOnChange(rc *RecordCollection, params OnchangeParams) OnchangeRe
 			rs = rs.WithContext("hexya_onchange_origin", rs.First().Wrap())
 			rs.WithContext("hexya_force_compute_write", true).update(data)
 		} else {
-			rs = rc.WithEnv(env).WithContext("hexya_force_compute_write", true).create(data)
+			// Use in-memory record creation for new records during onchange
+			// to avoid hitting DB NOT NULL constraints before onchange methods run.
+			rs = rc.WithEnv(env).new(data)
 		}
 		// Set inverse fields
 		for field := range values {
