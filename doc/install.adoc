@@ -92,13 +92,32 @@ Like all Go programs, you must define the import path though it does not need to
 hexya project init github.com/myusername/myhexyaproject
 ----
 
-This will create the following two files inside your project directory:
+This will create the following three files inside your project directory:
 
 [source]
 ----
 go.mod
 hexya.toml
+main.go
 ----
+
+* `go.mod` is the Go module definition file that declares the module path and dependencies.
+* `hexya.toml` is the Hexya configuration file. It contains all the default configuration
+  parameters for your project. You can edit this file to set your database connection,
+  logging options, modules to load, and other settings.
+* `main.go` is the entry point of your Hexya server. It imports the Hexya command
+  package and calls `StartServer()`.
+
+[NOTE]
+====
+When running `hexya` commands, you may see a warning message like:
+`Config File "hexya" Not Found in [/etc/hexya /home/<user>/.hexya <projectDir>]`.
+
+This warning is normal and can be ignored - it simply means Hexya did not find a
+configuration file in the global system or user directories. The configuration will
+be read from the `hexya.toml` file in your project directory when running commands
+from inside the project.
+====
 
 === Generate Hexya
 

@@ -6,13 +6,33 @@ Author Nicolas Piganeau
 
 == Prerequisites
 
-This tutorial requires having installed Hexya <<install.adoc>>.
+This tutorial requires having installed Hexya link:/docs/install/[Installation guide].
 
-IMPORTANT: We suppose that you have created a project called `hexya-demo` inside a directory of the same name,
-with `github.com/hexya-erp/hexya-demo` as path.
+=== Create a Hexya project
+
+First, create an empty directory for your project and initialize it with `hexya project init`.
+This will create the necessary configuration files (`go.mod`, `hexya.toml`, and `main.go`).
+
+[source,shell]
+----
+$ mkdir hexya-demo
+$ cd hexya-demo
+$ hexya project init github.com/hexya-erp/hexya-demo
+----
+
+[TIP]
+====
+You may see a warning message `Config File "hexya" Not Found` during initialization.
+This is normal and can be safely ignored - the `hexya.toml` file will be created by
+the `project init` command.
+====
+
+=== Create the openacademy module
 
 During this tutorial, you will create an `openacademy` module for managing training courses.
-We create this module inside the `hexya-demo` project directory as a local module:
+We create this module inside the `hexya-demo` project directory as a local module.
+
+NOTE: `hexya project init` has already created a minimal `main.go` for you.
 
 [source,shell]
 ----
@@ -21,7 +41,7 @@ $ hexya module new openacademy
 ----
 
 Now we also need to declare our new module inside the `hexya.toml` file.
-Change the `Modules` key to look like this:
+Open the `hexya.toml` file and change the `Modules` key to look like this:
 
 [source,toml]
 ----
