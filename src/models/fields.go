@@ -355,9 +355,13 @@ func checkFieldInfo(fi *Field) {
 func SnakeCaseFieldName(fName string, typ fieldtype.Type) string {
 	res := strutils.SnakeCase(fName)
 	if typ.Is2OneRelationType() {
-		res += "_id"
+		if !strings.HasSuffix(res, "_id") {
+			res += "_id"
+		}
 	} else if typ.Is2ManyRelationType() {
-		res += "_ids"
+		if !strings.HasSuffix(res, "_ids") {
+			res += "_ids"
+		}
 	}
 	return res
 }
