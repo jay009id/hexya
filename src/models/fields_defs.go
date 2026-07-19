@@ -196,6 +196,8 @@ func (f *Field) SetProperty(property string, value interface{}) {
 		f.selectionFunc = value.(func() types.Selection)
 	case "groupOperator":
 		f.groupOperator = value.(string)
+	case "impliedGroup":
+		f.impliedGroup = value.(string)
 	case "size":
 		f.size = value.(int)
 	case "digits":
@@ -278,6 +280,12 @@ func (f *Field) SetHelp(value string) *Field {
 // SetGroupOperator overrides the value of the GroupOperator parameter of this Field
 func (f *Field) SetGroupOperator(value string) *Field {
 	f.addUpdate("groupOperator", value)
+	return f
+}
+
+// SetImpliedGroup overrides the value of the ImpliedGroup parameter of this Field
+func (f *Field) SetImpliedGroup(value string) *Field {
+	f.addUpdate("impliedGroup", value)
 	return f
 }
 

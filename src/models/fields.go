@@ -222,6 +222,7 @@ type Field struct {
 	selectionFunc    func() types.Selection
 	fieldType        fieldtype.Type
 	groupOperator    string
+	impliedGroup     string
 	size             int
 	digits           nbutils.Digits
 	structField      reflect.StructField
@@ -313,6 +314,12 @@ func (f *Field) JSON() string {
 // Name returns the field's name.
 func (f *Field) Name() string {
 	return f.name
+}
+
+// ImpliedGroup returns the group that users are added to when
+// this field is set (only relevant for ConfigSettings fields).
+func (f *Field) ImpliedGroup() string {
+	return f.impliedGroup
 }
 
 var _ FieldName = new(Field)

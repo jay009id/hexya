@@ -86,6 +86,7 @@ type Boolean struct {
 	Inverse         models.Methoder
 	Contexts        models.FieldContexts
 	Default         func(models.Environment) interface{}
+	ImpliedGroup    string
 }
 
 // DeclareField creates a boolean field for the given models.FieldsCollection with the given name.
@@ -93,7 +94,11 @@ func (bf Boolean) DeclareField(fc *models.FieldsCollection, name string) *models
 	if bf.Default == nil {
 		bf.Default = models.DefaultValue(false)
 	}
-	return models.CreateFieldFromStruct(fc, &bf, name, fieldtype.Boolean, new(bool))
+	fInfo := models.CreateFieldFromStruct(fc, &bf, name, fieldtype.Boolean, new(bool))
+	if bf.ImpliedGroup != "" {
+		fInfo.SetProperty("impliedGroup", bf.ImpliedGroup)
+	}
+	return fInfo
 }
 
 // A Char is a field for storing short text. There is no
@@ -619,6 +624,7 @@ type Selection struct {
 	Inverse         models.Methoder
 	Contexts        models.FieldContexts
 	Default         func(models.Environment) interface{}
+	ImpliedGroup    string
 }
 
 // DeclareField creates a selection field for the given models.FieldsCollection with the given name.
@@ -626,6 +632,9 @@ func (sf Selection) DeclareField(fc *models.FieldsCollection, name string) *mode
 	fInfo := models.CreateFieldFromStruct(fc, &sf, name, fieldtype.Selection, new(string))
 	fInfo.SetProperty("selection", sf.Selection)
 	fInfo.SetProperty("selectionFunc", sf.SelectionFunc)
+	if sf.ImpliedGroup != "" {
+		fInfo.SetProperty("impliedGroup", sf.ImpliedGroup)
+	}
 	return fInfo
 }
 
