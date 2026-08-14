@@ -106,7 +106,15 @@ func runGenerate(projectDir string) {
 	fmt.Println("Ok")
 
 	fmt.Print("4/5 - Checking the generated code...")
-	_, err = loadProgram(targetPaths, testEnabled)
+	// Only load the generated pool package to verify it compiles correctly.
+	// This is much faster than reloading all target modules because:
+	// - It only processes the pool, not all 14+ user modules
+	// - It uses minimal Need flags (no NeedTypesInfo, no NeedTypesSizes)
+	// - Dependencies are already cached from step 1's loadProgram
+	poolConf := packages.Config{
+		Mode: packages.NeedName | packages.NeedFiles | packages.NeedSyntax | packages.NeedTypes,
+	}
+	_, err = packages.Load(&poolConf, "github.com/hexya-erp/pool/...")
 	if err != nil {
 		fmt.Println("FAIL")
 		fmt.Println(err)

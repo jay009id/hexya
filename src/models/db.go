@@ -247,9 +247,13 @@ func dbQuery(cr *sqlx.Tx, query string, args ...interface{}) *sqlx.Rows {
 // returns the new values to use. It panics in case of error
 func sanitizeQuery(query string, args ...interface{}) (string, []interface{}) {
 	originalArgs := args
-	q, args, err := sqlx.In(query, args...)
-	if err != nil {
-		log.Panic("Unable to expand 'IN' statement", "error", err, "query", query, "args", originalArgs)
+	q := query
+	if len(args) > 0 {
+		var err error
+		q, args, err = sqlx.In(query, args...)
+		if err != nil {
+			log.Panic("Unable to expand 'IN' statement", "error", err, "query", query, "args", originalArgs)
+		}
 	}
 	q = sqlx.Rebind(sqlx.BindType(db.DriverName()), q)
 	return q, args
